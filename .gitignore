@@ -11,3 +11,6 @@ wheels/
 
 # Environemnt variables
 .env
+
+# Generated reports
+src/accounting_reconciliation/reports/
