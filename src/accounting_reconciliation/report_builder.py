@@ -13,44 +13,17 @@ project_dir = Path(__file__).resolve().parent
 osp_template_path = project_dir / "templates" / "monthly_osp_reconciliation_template.xlsx"
 osms_template_path = project_dir / "templates" / "monthly_osms_reconciliation_template.xlsx"
 
-months_dict = {
-    "JAN": "January",
-    "FEB": "February",
-    "MAR": "March",
-    "APR": "April",
-    "MAY": "May",
-    "JUN": "June",
-    "JUL": "July",
-    "AUG": "August",
-    "SEP": "September",
-    "OCT": "October",
-    "NOV": "November",
-    "DEC": "December"
-}
-
 #builds our report
 def report_builder(reconciliation_id):
 
     print(f"Retrieving statements for {reconciliation_id}")
 
-    #breaks down user input into month and year
-    recon_year_half = reconciliation_id[3:]
-    print(f"Report year: {recon_year_half}")
+    #get (or create) the "<Month> <Year>" directory our reports go into
+    report_directory = get_report_directory(reconciliation_id)
 
-    recon_month_half = reconciliation_id [:3]
-    print(f"Report month: {recon_month_half}")
-
-    report_month_full = months_dict[recon_month_half]
-    print(f"Report full month name: {report_month_full}")
-
-    #creates file names for our reports
-    osp_file_name = f"{report_month_full} {recon_year_half} OSP Transactions (JD).xlsx"
-    print(f"OSP file Name: {osp_file_name}")
-    osp_output_path = project_dir / "reports" / osp_file_name
-
-    osms_file_name = f"{report_month_full} {recon_year_half} OSMS Reconciliation (JD).xlsx"
-    print(f"OSMS file Name: {osms_file_name}")
-    osms_output_path = project_dir / "reports" / osms_file_name
+    #creates output paths for our reports
+    osp_output_path = report_directory / get_report_file_name(reconciliation_id, OSP_REPORT_TYPE)
+    osms_output_path = report_directory / get_report_file_name(reconciliation_id, OSMS_REPORT_TYPE)
 
     #create our report objects
     osp_writer = ReportWriter(osp_template_path, osp_output_path)
@@ -70,7 +43,7 @@ def report_builder(reconciliation_id):
     print(f"Report end date: {report_end_date}")
 
     #get report month and year to be readable in report heading
-    report_month = f"{months_dict[reconciliation_id[:3]]} {reconciliation_id[3:]}"
+    report_month = get_report_month(reconciliation_id)
     print(f"Report month: {report_month}")
 
     #fill in header/footer/headings for our reports

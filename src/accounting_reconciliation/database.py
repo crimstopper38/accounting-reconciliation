@@ -23,8 +23,7 @@ def get_connection():
         "Encrypt=yes;"
         "TrustServerCertificate=yes;"
     )
-
-    print("Database connection established")
+    
     return pyodbc.connect(connection_string)
 
 logging.info("Database connection established")
