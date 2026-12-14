@@ -1,5 +1,8 @@
 from decimal import Decimal
 
+# Largest difference between allocations and the statement total treated as rounding.
+BALANCE_TOLERANCE = Decimal("0.01")
+
 def get_payments_total(payments):
     calculated_total_payments = Decimal("0.00")
     for payment in payments:
@@ -42,6 +45,19 @@ def get_allocation_totals(payments, refunds, actual_fee):
     calculated_total_revenue += actual_fee
 
     return (calculated_total_revenue, calculated_total_liabilities)
+
+def check_allocation_balance(statement_total, allocation_totals):
+    """Compare revenue + liability against the statement total.
+
+    Returns (difference, is_balanced). A difference beyond BALANCE_TOLERANCE
+    means the allocations don't account for the statement's money.
+    """
+    allocated_total = allocation_totals[0] + allocation_totals[1]
+    difference = allocated_total - Decimal(str(statement_total))
+    is_balanced = abs(difference) <= BALANCE_TOLERANCE
+    print(f"Allocated total: {allocated_total}")
+    print(f"Allocation difference: {difference}")
+    return (difference, is_balanced)
 
 
 def get_allocation(activity, multiplier=1):

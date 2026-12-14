@@ -77,6 +77,9 @@ def report_builder(reconciliation_id):
     osp_writer.format_header_footer(report_start_date, report_end_date, report_month) 
     osms_writer.write_report_heading(report_start_date, report_end_date, report_month)
 
+    #statements whose allocations don't balance against the statement total
+    unbalanced_statements = []
+
     #begin looping through our statements to handle their payments and info one by one
     for statement in statements:
         current_statement = statement[1]
@@ -135,8 +138,6 @@ def report_builder(reconciliation_id):
             payment_total,
             refund_total
         )
-        
-        calculated_statement_total = ((payment_total - refund_total) + current_fee)
 
         osp_writer.write_fee(actual_fee)
 
@@ -148,9 +149,26 @@ def report_builder(reconciliation_id):
 
         print(f"Allocation Totals: {allocation_totals}")
 
-        osp_writer.write_statement_total(
+        #check that revenue + liability accounts for the statement total
+        allocation_difference, is_balanced = check_allocation_balance(
             statement_total,
             allocation_totals
+        )
+
+        if not is_balanced:
+            warning = (
+                f"Statement {current_statement} out of balance: "
+                f"allocations differ from statement total {statement_total} "
+                f"by {allocation_difference}"
+            )
+            print(f"WARNING: {warning}")
+            logging.warning(warning)
+            unbalanced_statements.append((current_statement, allocation_difference))
+
+        osp_writer.write_statement_total(
+            statement_total,
+            allocation_totals,
+            discrepancy=None if is_balanced else allocation_difference
         )
 
         print("_" * 100)
@@ -168,4 +186,13 @@ def report_builder(reconciliation_id):
 
     osms_writer.write_generation_date()
     osms_writer.save()
+
+    #summary of any statements that failed the allocation balance check
+    print("_" * 100)
+    if unbalanced_statements:
+        print(f"WARNING: {len(unbalanced_statements)} statement(s) out of balance:")
+        for statement_id, difference in unbalanced_statements:
+            print(f"  Statement {statement_id}: difference {difference}")
+    else:
+        print("All statements balanced.")
     return

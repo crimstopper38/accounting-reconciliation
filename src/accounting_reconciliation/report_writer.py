@@ -40,6 +40,12 @@ class ReportWriter:
             fgColor="FFBFBFBF",
         )
 
+        # Fill used to mark a statement whose allocations don't balance.
+        self.discrepancy_fill = PatternFill(
+            fill_type="solid",
+            fgColor="FFFFFF00",
+        )
+
     def write_payment(self, payment, statement_date, statement_id, allocation):
         """Write one payment transaction."""
 
@@ -295,15 +301,28 @@ class ReportWriter:
 
         self.current_row += 1
 
-    def write_statement_total(self, statement_total, allocation_total):
-        """Write statement totals and highlight the ending row."""
+    def write_statement_total(self, statement_total, allocation_total, discrepancy=None):
+        """Write statement totals and highlight the ending row.
+
+        If discrepancy is given, the row is highlighted yellow and the
+        difference is written to Notes.
+        """
+
+        row_fill = self.statement_fill if discrepancy is None else self.discrepancy_fill
 
         # Highlight the entire row
         for column in range(1, self.worksheet.max_column + 1):
             self.worksheet.cell(
                 row=self.current_row,
                 column=column,
-            ).fill = self.statement_fill
+            ).fill = row_fill
+
+        if discrepancy is not None:
+            self.worksheet.cell(
+                row=self.current_row,
+                column=self.headers["Notes"],
+                value=f"OUT OF BALANCE: {discrepancy}",
+            )
 
         # Statement ID label
         self.worksheet.cell(
